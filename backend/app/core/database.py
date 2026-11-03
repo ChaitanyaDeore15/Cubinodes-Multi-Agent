@@ -1,0 +1,69 @@
+import logging
+from typing import AsyncGenerator
+from sqlalchemy.ext.asyncio import (
+    AsyncSession,
+    async_sessionmaker,
+    create_async_engine,
+    AsyncEngine,
+)
+from sqlalchemy.orm import declarative_base
+from sqlalchemy import text
+
+from app.core.config import settings
+from app.core.tenant_context import get_current_tenant_id
+
+logger = logging.getLogger(__name__)
+
+Base = declarative_base()
+
+# Determine connection URL
+db_url = settings.get_database_url()
+
+# If in dev and postgresql isn't configured, provide graceful sqlite fallback
+engine: AsyncEngine = create_async_engine(
+    db_url,
+    echo=False,
+    future=True,
+    pool_pre_ping=True,
+)
+
+AsyncSessionLocal = async_sessionmaker(
+    bind=engine,
+    class_=AsyncSession,
+    expire_on_commit=False,
+    autocommit=False,
+    autoflush=False,
+)
+
+
+async def get_db() -> AsyncGenerator[AsyncSession, None]:
+    """Dependency that yields an async database session with tenant context set."""
+    async with AsyncSessionLocal() as session:
+        tenant_id = get_current_tenant_id()
+        if tenant_id and "postgresql" in str(engine.url):
+            try:
+                # Set PostgreSQL session-local variable for Row-Level Security (RLS)
+                await session.execute(
+                    text("SET LOCAL app.current_tenant_id = :tenant_id"),
+                    {"tenant_id": str(tenant_id)},
+                )
+            except Exception as e:
+                logger.warning("Failed to set RLS tenant session variable: %s", e)
+        try:
+            yield session
+        finally:
+            await session.close()
+
+
+async def check_db_connection() -> dict:
+    """Verifies live database connectivity and returns latency."""
+    import time
+    start = time.time()
+    try:
+        async with AsyncSessionLocal() as session:
+            await session.execute(text("SELECT 1"))
+        latency = round((time.time() - start) * 1000, 2)
+        return {"connected": True, "latency_ms": latency, "dialect": engine.dialect.name}
+    except Exception as e:
+        logger.error("Database connection probe failed: %s", e)
+        return {"connected": False, "error": str(e), "dialect": engine.dialect.name}
