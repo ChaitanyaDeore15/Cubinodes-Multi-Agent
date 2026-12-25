@@ -76,7 +76,7 @@ export const AppContent: React.FC = () => {
               <div className="relative z-10 max-w-2xl space-y-3">
                 <div className="inline-flex items-center space-x-2 px-2.5 py-1 rounded-full bg-teal-500/10 border border-teal-500/20 text-teal-400 text-xs font-mono">
                   <Sparkles className="w-3.5 h-3.5" />
-                  <span>All 6 Phases Active — Universal Multi-Agent Business OS</span>
+                  <span>Enterprise Command Center</span>
                 </div>
                 <h2 className="text-2xl font-bold tracking-tight text-white">
                   {isAuthenticated && tenant
@@ -147,37 +147,37 @@ export const AppContent: React.FC = () => {
               <div className="bg-slate-900/40 border border-slate-800 p-4 rounded-xl space-y-2">
                 <div className="flex items-center space-x-2 text-teal-400 text-xs font-semibold">
                   <Lock className="w-4 h-4" />
-                  <span>Zero-Trust RLS & RBAC</span>
+                  <span>Enterprise Data Isolation</span>
                 </div>
                 <p className="text-xs text-slate-400">
-                  PostgreSQL Row-Level Security, 6-role RBAC, and tamper-evident audit hash chaining.
+                  Strict tenant separation, role-based access controls, and immutable compliance audit trails.
                 </p>
               </div>
               <div className="bg-slate-900/40 border border-slate-800 p-4 rounded-xl space-y-2">
                 <div className="flex items-center space-x-2 text-teal-400 text-xs font-semibold">
                   <Cpu className="w-4 h-4" />
-                  <span>LangGraph Orchestrator</span>
+                  <span>Autonomous Orchestration</span>
                 </div>
                 <p className="text-xs text-slate-400">
-                  Multi-department state graphs with checkpointing, WebSockets, and LLM provider routing.
+                  Coordinated multi-department workflows with stateful execution, live monitoring, and flexible AI models.
                 </p>
               </div>
               <div className="bg-slate-900/40 border border-slate-800 p-4 rounded-xl space-y-2">
                 <div className="flex items-center space-x-2 text-teal-400 text-xs font-semibold">
                   <ShieldCheck className="w-4 h-4" />
-                  <span>Human-in-the-Loop</span>
+                  <span>Human Governance</span>
                 </div>
                 <p className="text-xs text-slate-400">
-                  Tier 3 consequential actions halt with SHA-256 payload hashes until explicitly approved.
+                  High-impact external actions automatically pause with tamper-evident payloads until approved.
                 </p>
               </div>
               <div className="bg-slate-900/40 border border-slate-800 p-4 rounded-xl space-y-2">
                 <div className="flex items-center space-x-2 text-teal-400 text-xs font-semibold">
                   <Layers className="w-4 h-4" />
-                  <span>Central Tool Gateway</span>
+                  <span>Policy-Controlled Actions</span>
                 </div>
                 <p className="text-xs text-slate-400">
-                  Schema validation, prompt injection defense, idempotency keys, and encrypted adapters.
+                  Validation checks, safety screening, duplicate protection, and encrypted connector credentials.
                 </p>
               </div>
             </div>

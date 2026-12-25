@@ -93,11 +93,11 @@ export const TasksPage: React.FC<{ onNavigateApprovals?: () => void }> = ({ onNa
         <div>
           <h2 className="text-xl font-bold text-white">Task Orchestrator & Workflows</h2>
           <p className="text-xs text-slate-400 mt-1">
-            LangGraph Master Orchestrator coordinates Department Supervisors, shared memory, Tool Gateway, and HITL pauses.
+            Coordinate business initiatives across department teams with automated context lookup, policy checks, and approval gates.
           </p>
         </div>
-        <span className="flex items-center gap-1.5 text-[11px] font-mono text-emerald-400 bg-emerald-500/10 border border-emerald-500/20 px-2.5 py-1 rounded-full">
-          <Radio className="w-3 h-3 animate-pulse" /> Live WebSocket Stream
+        <span className="flex items-center gap-1.5 text-[11px] font-medium text-emerald-400 bg-emerald-500/10 border border-emerald-500/20 px-2.5 py-1 rounded-full">
+          <Radio className="w-3 h-3 animate-pulse" /> Live Feed
         </span>
       </div>
 
@@ -204,7 +204,7 @@ export const TasksPage: React.FC<{ onNavigateApprovals?: () => void }> = ({ onNa
         <div className="lg:col-span-2 bg-slate-900/40 border border-slate-800 rounded-xl p-5 space-y-5">
           {!taskDetail ? (
             <div className="text-xs text-slate-400 text-center py-12">
-              Select a task to inspect its LangGraph steps, artifacts, and inter-agent messages.
+              Select a task to inspect its execution trace, deliverables, and team communications.
             </div>
           ) : (
             <>
@@ -287,7 +287,7 @@ export const TasksPage: React.FC<{ onNavigateApprovals?: () => void }> = ({ onNa
 
       {wsEvents.length > 0 && (
         <div className="bg-slate-900/40 border border-slate-800 rounded-xl p-4 space-y-2">
-          <h4 className="text-xs font-semibold uppercase tracking-wider text-slate-400">Live WebSocket Event Feed</h4>
+          <h4 className="text-xs font-semibold uppercase tracking-wider text-slate-400">Live Activity Feed</h4>
           <div className="space-y-1 max-h-32 overflow-y-auto font-mono text-[11px]">
             {wsEvents.map((ev, i) => (
               <div key={i} className="text-slate-400">

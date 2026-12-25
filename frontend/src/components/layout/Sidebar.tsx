@@ -32,8 +32,8 @@ export const Sidebar: React.FC<SidebarProps> = ({ activeTab, setActiveTab, pendi
       badgeAlert: pendingApprovals > 0,
     },
     { id: 'tools', label: 'Tool Gateway', icon: Wrench },
-    { id: 'memory', label: 'Shared Memory & RAG', icon: Database },
-    { id: 'analytics', label: 'Analytics & Evals', icon: BarChart3 },
+    { id: 'memory', label: 'Knowledge Base', icon: Database },
+    { id: 'analytics', label: 'Analytics & Quality', icon: BarChart3 },
     { id: 'audit', label: 'Audit Trail', icon: History },
     { id: 'settings', label: 'System Settings', icon: Settings },
   ];
@@ -82,10 +82,10 @@ export const Sidebar: React.FC<SidebarProps> = ({ activeTab, setActiveTab, pendi
       <div className="p-3 bg-slate-950/60 rounded-xl border border-slate-800/80 mt-6">
         <div className="flex items-center space-x-2 text-xs text-slate-400 mb-1">
           <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse" />
-          <span className="font-semibold text-slate-300">AIBOS v1.0 Platform</span>
+          <span className="font-semibold text-slate-300">System Operational</span>
         </div>
         <p className="text-[11px] text-slate-400">
-          All 6 phases active: LangGraph orchestration, Tool Gateway, HITL, RAG, Evals & RLS.
+          Governance policies, isolated workspaces, and real-time monitoring active.
         </p>
       </div>
     </aside>

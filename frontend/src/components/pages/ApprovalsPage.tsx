@@ -52,9 +52,9 @@ export const ApprovalsPage: React.FC = () => {
     <div className="space-y-6">
       <div className="flex items-center justify-between">
         <div>
-          <h2 className="text-xl font-bold text-white">Human-in-the-Loop Governance Queue</h2>
+          <h2 className="text-xl font-bold text-white">Human Governance</h2>
           <p className="text-xs text-slate-400 mt-1">
-            All Tier 3 external consequential actions halt until explicitly signed off with SHA-256 payload verification.
+            High-impact external actions pause automatically until reviewed and authorized with verified integrity.
           </p>
         </div>
         <select

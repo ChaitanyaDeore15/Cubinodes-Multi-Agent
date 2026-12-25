@@ -623,6 +623,18 @@ class MasterOrchestrator:
         )
         wf = wf_res.scalars().first()
 
+        # Update the paused APPROVAL_GATE step status to reflect human decision
+        gate_res = await db.execute(
+            select(TaskStep).where(
+                TaskStep.task_id == task.id,
+                TaskStep.tenant_id == tenant_id,
+                TaskStep.step_type == "APPROVAL_GATE",
+                TaskStep.status == "WAITING_APPROVAL",
+            )
+        )
+        for gate_step in gate_res.scalars().all():
+            gate_step.status = decision
+
         step_num = 99
         if wf and wf.checkpoint_state:
             step_num = int(wf.checkpoint_state.get("step_counter", 1)) + 1

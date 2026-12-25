@@ -91,7 +91,7 @@ export const SettingsPage: React.FC = () => {
       {providerStatus && (
         <div className="bg-slate-900/50 border border-slate-800 rounded-xl p-5 space-y-3">
           <h3 className="text-sm font-semibold text-white flex items-center gap-2">
-            <Cpu className="w-4 h-4 text-teal-400" /> LLM Provider Abstraction Status
+            <Cpu className="w-4 h-4 text-teal-400" /> AI Model Providers
           </h3>
           <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
             {Object.entries(providerStatus.providers).map(([name, info]) => (

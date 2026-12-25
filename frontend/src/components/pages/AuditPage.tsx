@@ -32,9 +32,9 @@ export const AuditPage: React.FC = () => {
     <div className="space-y-6">
       <div className="flex items-center justify-between">
         <div>
-          <h2 className="text-xl font-bold text-white">Tamper-Evident Audit Trail</h2>
+          <h2 className="text-xl font-bold text-white">Audit Trail</h2>
           <p className="text-xs text-slate-400 mt-1">
-            SHA-256 hash-chained log capturing authentication, agent revisions, tool calls, and human approvals.
+            Immutable compliance log capturing sign-ins, configuration changes, automated actions, and approvals.
           </p>
         </div>
         <button

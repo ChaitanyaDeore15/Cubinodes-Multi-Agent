@@ -69,11 +69,11 @@ export const DepartmentGrid: React.FC = () => {
     <div className="space-y-4">
       <div className="flex items-center justify-between">
         <div>
-          <h2 className="text-base font-semibold text-slate-100">Configured Business Departments (9)</h2>
-          <p className="text-xs text-slate-400">Department Supervisors and dynamically assigned Specialist Agents</p>
+          <h2 className="text-base font-semibold text-slate-100">Business Departments</h2>
+          <p className="text-xs text-slate-400">Assigned department leads and specialized execution teams</p>
         </div>
-        <span className="text-xs font-mono bg-teal-500/10 text-teal-400 px-2 py-0.5 rounded border border-teal-500/20">
-          9 Standard Units Ready
+        <span className="text-xs font-medium bg-teal-500/10 text-teal-400 px-2.5 py-0.5 rounded-full border border-teal-500/20">
+          {departments.length} Active Units
         </span>
       </div>
 

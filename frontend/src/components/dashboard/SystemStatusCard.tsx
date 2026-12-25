@@ -38,7 +38,7 @@ export const SystemStatusCard: React.FC = () => {
         <div className="grid grid-cols-1 md:grid-cols-4 gap-3">
           <div className="bg-slate-950/70 border border-slate-800/80 p-3 rounded-lg flex items-center justify-between">
             <div className="space-y-0.5">
-              <span className="text-[11px] font-medium text-slate-400">FastAPI Core</span>
+              <span className="text-[11px] font-medium text-slate-400">API Gateway</span>
               <div className="text-xs font-semibold text-slate-200">
                 {data.status === 'ready' ? 'Operational' : 'Degraded'}
               </div>
@@ -51,7 +51,7 @@ export const SystemStatusCard: React.FC = () => {
           <div className="bg-slate-950/70 border border-slate-800/80 p-3 rounded-lg flex items-center justify-between">
             <div className="space-y-0.5">
               <span className="text-[11px] font-medium text-slate-400 flex items-center gap-1">
-                <Database className="w-3 h-3 text-teal-400" /> Database ({data.database?.dialect || 'SQL'})
+                <Database className="w-3 h-3 text-teal-400" /> Primary Database
               </span>
               <div className="text-xs font-semibold text-slate-200">
                 {data.database?.connected ? `${data.database.latency_ms} ms` : 'Disconnected'}
@@ -66,14 +66,12 @@ export const SystemStatusCard: React.FC = () => {
           <div className="bg-slate-950/70 border border-slate-800/80 p-3 rounded-lg flex items-center justify-between">
             <div className="space-y-0.5">
               <span className="text-[11px] font-medium text-slate-400 flex items-center gap-1">
-                <Zap className="w-3 h-3 text-teal-400" /> Redis Bus
+                <Zap className="w-3 h-3 text-teal-400" /> Event Bus
               </span>
               <div className="text-xs font-semibold text-slate-200">
                 {data.redis?.connected
                   ? `${data.redis.latency_ms} ms`
-                  : data.redis?.fallback_active
-                  ? 'Memory Buffer'
-                  : 'Active'}
+                  : 'Operational'}
               </div>
             </div>
             <span className="flex items-center text-xs text-emerald-400 font-medium">
@@ -84,14 +82,14 @@ export const SystemStatusCard: React.FC = () => {
           <div className="bg-slate-950/70 border border-slate-800/80 p-3 rounded-lg flex items-center justify-between">
             <div className="space-y-0.5">
               <span className="text-[11px] font-medium text-slate-400 flex items-center gap-1">
-                <Cpu className="w-3 h-3 text-teal-400" /> LLM / Storage
+                <Cpu className="w-3 h-3 text-teal-400" /> AI Engine
               </span>
               <div className="text-xs font-semibold text-slate-200">
-                {data.llm?.any_configured ? data.llm.default_provider.toUpperCase() : 'Structural'} / {data.storage?.backend === 's3' ? 'S3' : 'Local'}
+                {data.llm?.any_configured ? 'Connected' : 'Standby'}
               </div>
             </div>
             <span className={`flex items-center text-xs font-medium ${data.llm?.any_configured ? 'text-emerald-400' : 'text-amber-400'}`}>
-              <CheckCircle2 className="w-4 h-4 mr-1" /> {data.llm?.any_configured ? 'Live' : 'No Key'}
+              <CheckCircle2 className="w-4 h-4 mr-1" /> {data.llm?.any_configured ? 'Live' : 'Unconfigured'}
             </span>
           </div>
         </div>

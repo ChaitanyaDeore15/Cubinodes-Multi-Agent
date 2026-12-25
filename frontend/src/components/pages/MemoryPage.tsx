@@ -61,7 +61,7 @@ export const MemoryPage: React.FC = () => {
   if (!isAuthenticated) {
     return (
       <div className="bg-slate-900/50 border border-slate-800 rounded-xl p-8 text-center text-sm text-slate-400">
-        Sign in to access Shared Business Memory and Hybrid RAG.
+        Sign in to access the Knowledge Base and search company documents.
       </div>
     );
   }
@@ -69,9 +69,9 @@ export const MemoryPage: React.FC = () => {
   return (
     <div className="space-y-6">
       <div>
-        <h2 className="text-xl font-bold text-white">Shared Business Memory & Document RAG</h2>
+        <h2 className="text-xl font-bold text-white">Knowledge Base</h2>
         <p className="text-xs text-slate-400 mt-1">
-          Tenant-isolated S3-compatible document ingestion, sliding-window chunking, prompt injection scanning, and hybrid vector + BM25 retrieval.
+          Secure, organization-scoped document storage with automatic safety screening and intelligent search.
         </p>
       </div>
 
@@ -141,7 +141,7 @@ export const MemoryPage: React.FC = () => {
 
         <div className="bg-slate-900/60 border border-slate-800 rounded-xl p-5 space-y-3">
           <h3 className="text-sm font-semibold text-white flex items-center gap-2">
-            <Search className="w-4 h-4 text-teal-400" /> Hybrid Vector + BM25 Search
+            <Search className="w-4 h-4 text-teal-400" /> Intelligent Search
           </h3>
           <form
             onSubmit={(e) => {
@@ -169,7 +169,7 @@ export const MemoryPage: React.FC = () => {
                 <div key={m.chunk_id} className="bg-slate-950 border border-slate-800 rounded-lg p-3 text-xs space-y-1">
                   <div className="flex items-center justify-between font-mono text-[10px]">
                     <span className="text-teal-300">{m.document_title} ({m.scope})</span>
-                    <span className="text-emerald-400">score: {m.score} (v:{m.dense_score} kw:{m.sparse_score})</span>
+                    <span className="text-emerald-400">relevance: {Math.round(m.score * 100)}%</span>
                   </div>
                   <p className="text-slate-300 line-clamp-3">{m.chunk_text}</p>
                 </div>
@@ -189,7 +189,7 @@ export const MemoryPage: React.FC = () => {
               <div className="space-y-1">
                 <div className="text-xs font-semibold text-white">{d.title}</div>
                 <div className="text-[10px] font-mono text-slate-400">
-                  {d.scope} • {d.source_type} • {d.chunk_count} chunks • {d.storage_backend}
+                  {d.scope} • {d.source_type} • {Math.max(1, Math.round(d.byte_size / 1024))} KB
                 </div>
               </div>
               <button onClick={() => deleteMutation.mutate(d.id)} className="text-slate-500 hover:text-rose-400">

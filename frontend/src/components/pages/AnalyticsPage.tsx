@@ -54,9 +54,9 @@ export const AnalyticsPage: React.FC = () => {
     <div className="space-y-6">
       <div className="flex items-center justify-between">
         <div>
-          <h2 className="text-xl font-bold text-white">Analytics, Monitoring & Agent Evaluations</h2>
+          <h2 className="text-xl font-bold text-white">Analytics & Quality Assurance</h2>
           <p className="text-xs text-slate-400 mt-1">
-            Real-time token cost accounting, tool tier governance metrics, and automated safety/routing evaluation suites.
+            Monitor usage, cost efficiency, governance activity, and automated quality benchmarks.
           </p>
         </div>
         <button
