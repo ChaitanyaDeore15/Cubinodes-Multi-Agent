@@ -17,7 +17,7 @@ export const Navbar: React.FC<NavbarProps> = ({ onOpenAuth }) => {
         </div>
         <div>
           <h1 className="text-lg font-bold tracking-tight text-white flex items-center gap-2">
-            AIBOS <span className="text-xs uppercase px-2 py-0.5 rounded-full bg-teal-500/10 text-teal-400 font-mono border border-teal-500/20">OS Core v0.1</span>
+            AIBOS <span className="text-xs uppercase px-2 py-0.5 rounded-full bg-teal-500/10 text-teal-400 font-mono border border-teal-500/20">OS Core v1.0</span>
           </h1>
           <p className="text-xs text-slate-400">Universal Multi-Agent Business Operating System</p>
         </div>

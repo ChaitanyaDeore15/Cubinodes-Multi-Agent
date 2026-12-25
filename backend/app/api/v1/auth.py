@@ -1,7 +1,8 @@
 from fastapi import APIRouter, Depends, status
 from sqlalchemy.ext.asyncio import AsyncSession
+from sqlalchemy import select
 from app.core.database import get_db
-from app.core.security import create_access_token, create_refresh_token, decode_token
+from app.core.security import create_access_token, create_refresh_token, decode_token, ROLE_PERMISSIONS
 from app.core.exceptions import InvalidCredentialsException
 from app.models.user import User
 from app.models.tenant import Tenant
@@ -32,24 +33,16 @@ async def register_tenant(
     db: AsyncSession = Depends(get_db),
 ):
     admin_user, tenant = await AuthService.register_tenant_and_admin(db, payload)
-    
-    access_token = create_access_token(
-        subject=admin_user.id,
-        tenant_id=tenant.id,
-        role=admin_user.role,
+    access_token = create_access_token(subject=admin_user.id, tenant_id=tenant.id, role=admin_user.role)
+    refresh_token = create_refresh_token(subject=admin_user.id, tenant_id=tenant.id, role=admin_user.role)
+    return APIResponse(
+        data=TokenResponse(
+            access_token=access_token,
+            refresh_token=refresh_token,
+            user=UserResponse.model_validate(admin_user),
+            tenant=TenantResponse.model_validate(tenant),
+        )
     )
-    refresh_token = create_refresh_token(
-        subject=admin_user.id,
-        tenant_id=tenant.id,
-    )
-
-    token_data = TokenResponse(
-        access_token=access_token,
-        refresh_token=refresh_token,
-        user=UserResponse.model_validate(admin_user),
-        tenant=TenantResponse.model_validate(tenant),
-    )
-    return APIResponse(data=token_data)
 
 
 @router.post(
@@ -62,30 +55,22 @@ async def login(
     db: AsyncSession = Depends(get_db),
 ):
     user, tenant = await AuthService.authenticate_user(db, payload)
-    
-    access_token = create_access_token(
-        subject=user.id,
-        tenant_id=tenant.id,
-        role=user.role,
+    access_token = create_access_token(subject=user.id, tenant_id=tenant.id, role=user.role)
+    refresh_token = create_refresh_token(subject=user.id, tenant_id=tenant.id, role=user.role)
+    return APIResponse(
+        data=TokenResponse(
+            access_token=access_token,
+            refresh_token=refresh_token,
+            user=UserResponse.model_validate(user),
+            tenant=TenantResponse.model_validate(tenant),
+        )
     )
-    refresh_token = create_refresh_token(
-        subject=user.id,
-        tenant_id=tenant.id,
-    )
-
-    token_data = TokenResponse(
-        access_token=access_token,
-        refresh_token=refresh_token,
-        user=UserResponse.model_validate(user),
-        tenant=TenantResponse.model_validate(tenant),
-    )
-    return APIResponse(data=token_data)
 
 
 @router.get(
     "/me",
     response_model=APIResponse[dict],
-    summary="Get Authenticated User Profile & Active Tenant Context",
+    summary="Get Authenticated User Profile, Permissions & Active Tenant Context",
 )
 async def get_me(
     current_context: tuple[User, Tenant] = Depends(get_current_user_and_tenant),
@@ -95,6 +80,7 @@ async def get_me(
         data={
             "user": UserResponse.model_validate(user),
             "tenant": TenantResponse.model_validate(tenant),
+            "permissions": sorted(ROLE_PERMISSIONS.get(user.role, set())),
         }
     )
 
@@ -121,10 +107,11 @@ async def refresh_token(
     if not tenant or not tenant.is_active:
         raise InvalidCredentialsException("Tenant inactive or not found")
 
-    new_access_token = create_access_token(
-        subject=user_id,
-        tenant_id=tenant.id,
-        role=decoded.get("role", "VIEWER"),
-    )
+    # Reload authoritative user role from DB rather than trusting stale token claims
+    u_res = await db.execute(select(User).where(User.id == user_id, User.tenant_id == tenant_id))
+    user = u_res.scalars().first()
+    if not user or not user.is_active:
+        raise InvalidCredentialsException("User inactive or not found")
 
+    new_access_token = create_access_token(subject=user.id, tenant_id=tenant.id, role=user.role)
     return APIResponse(data={"access_token": new_access_token, "token_type": "bearer"})

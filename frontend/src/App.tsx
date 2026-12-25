@@ -1,11 +1,22 @@
-import React, { useState } from 'react';
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import React, { useEffect, useState } from 'react';
+import { QueryClient, QueryClientProvider, useQuery } from '@tanstack/react-query';
 import { Navbar } from './components/layout/Navbar';
 import { Sidebar } from './components/layout/Sidebar';
 import { SystemStatusCard } from './components/dashboard/SystemStatusCard';
 import { DepartmentGrid } from './components/dashboard/DepartmentGrid';
 import { AuthModal } from './components/auth/AuthModal';
+import { DepartmentsPage } from './components/pages/DepartmentsPage';
+import { AgentsPage } from './components/pages/AgentsPage';
+import { TasksPage } from './components/pages/TasksPage';
+import { ApprovalsPage } from './components/pages/ApprovalsPage';
+import { ToolsPage } from './components/pages/ToolsPage';
+import { MemoryPage } from './components/pages/MemoryPage';
+import { AnalyticsPage } from './components/pages/AnalyticsPage';
+import { AuditPage } from './components/pages/AuditPage';
+import { SettingsPage } from './components/pages/SettingsPage';
 import { useAuthStore } from './stores/authStore';
+import { APIClient } from './api/client';
+import { AnalyticsOverview, Tenant, User } from './types';
 import {
   Sparkles,
   ArrowRight,
@@ -20,95 +31,174 @@ const queryClient = new QueryClient();
 export const AppContent: React.FC = () => {
   const [activeTab, setActiveTab] = useState('dashboard');
   const [authModalOpen, setAuthModalOpen] = useState(false);
-  const { isAuthenticated, tenant } = useAuthStore();
+  const { isAuthenticated, tenant, user, accessToken, setAuth, logout } = useAuthStore();
+
+  // Hydrate authenticated user/tenant profile on page refresh
+  useEffect(() => {
+    if (accessToken && (!user || !tenant)) {
+      APIClient.get<{ user: User; tenant: Tenant }>('/auth/me')
+        .then((res) => setAuth(res.user, res.tenant, accessToken))
+        .catch(() => logout());
+    }
+  }, [accessToken, user, tenant, setAuth, logout]);
+
+  const { data: overview } = useQuery<AnalyticsOverview>({
+    queryKey: ['analytics-overview'],
+    queryFn: () => APIClient.get<AnalyticsOverview>('/analytics/overview'),
+    enabled: isAuthenticated,
+    refetchInterval: 15000,
+  });
+
+  const renderContent = () => {
+    switch (activeTab) {
+      case 'departments':
+        return <DepartmentsPage />;
+      case 'workforce':
+        return <AgentsPage />;
+      case 'tasks':
+        return <TasksPage onNavigateApprovals={() => setActiveTab('approvals')} />;
+      case 'approvals':
+        return <ApprovalsPage />;
+      case 'tools':
+        return <ToolsPage />;
+      case 'memory':
+        return <MemoryPage />;
+      case 'analytics':
+        return <AnalyticsPage />;
+      case 'audit':
+        return <AuditPage />;
+      case 'settings':
+        return <SettingsPage />;
+      default:
+        return (
+          <div className="space-y-8">
+            <div className="relative overflow-hidden rounded-2xl bg-gradient-to-r from-teal-950/60 via-slate-900 to-slate-900 border border-teal-500/20 p-6">
+              <div className="relative z-10 max-w-2xl space-y-3">
+                <div className="inline-flex items-center space-x-2 px-2.5 py-1 rounded-full bg-teal-500/10 border border-teal-500/20 text-teal-400 text-xs font-mono">
+                  <Sparkles className="w-3.5 h-3.5" />
+                  <span>All 6 Phases Active — Universal Multi-Agent Business OS</span>
+                </div>
+                <h2 className="text-2xl font-bold tracking-tight text-white">
+                  {isAuthenticated && tenant
+                    ? `Active Organization: ${tenant.name}`
+                    : 'Universal Multi-Agent AI Business Operating System'}
+                </h2>
+                <p className="text-sm text-slate-300 leading-relaxed">
+                  Centralized business execution platform coordinating a Master Orchestrator, 9 Department
+                  Supervisors, and configurable Specialists through a policy-governed Tool Gateway and Human-in-the-Loop approvals.
+                </p>
+                {!isAuthenticated ? (
+                  <button
+                    onClick={() => setAuthModalOpen(true)}
+                    className="inline-flex items-center space-x-2 px-4 py-2 rounded-lg bg-teal-500 hover:bg-teal-400 text-slate-950 font-semibold text-xs transition"
+                  >
+                    <span>Launch New Tenant</span>
+                    <ArrowRight className="w-3.5 h-3.5" />
+                  </button>
+                ) : (
+                  <div className="flex flex-wrap gap-2 pt-1">
+                    <button
+                      onClick={() => setActiveTab('tasks')}
+                      className="inline-flex items-center space-x-1.5 px-3.5 py-1.5 rounded-lg bg-teal-500 hover:bg-teal-400 text-slate-950 font-semibold text-xs"
+                    >
+                      <span>Run Initiative</span>
+                      <ArrowRight className="w-3.5 h-3.5" />
+                    </button>
+                    <button
+                      onClick={() => setActiveTab('approvals')}
+                      className="inline-flex items-center space-x-1.5 px-3.5 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-100 border border-slate-700 text-xs"
+                    >
+                      <span>Approval Queue ({overview?.summary.pending_approvals ?? 0})</span>
+                    </button>
+                  </div>
+                )}
+              </div>
+              <div className="absolute -right-12 -bottom-12 w-64 h-64 rounded-full bg-teal-500/10 blur-3xl pointer-events-none" />
+            </div>
+
+            {isAuthenticated && overview && (
+              <div className="grid grid-cols-2 md:grid-cols-5 gap-3">
+                <div className="bg-slate-900/50 border border-slate-800 rounded-xl p-4">
+                  <div className="text-[11px] text-slate-400">Deployed Agents</div>
+                  <div className="text-xl font-bold text-white mt-0.5">{overview.summary.agents_deployed}</div>
+                </div>
+                <div className="bg-slate-900/50 border border-slate-800 rounded-xl p-4">
+                  <div className="text-[11px] text-slate-400">Executed Tasks</div>
+                  <div className="text-xl font-bold text-teal-400 mt-0.5">{overview.summary.total_tasks}</div>
+                </div>
+                <div className="bg-slate-900/50 border border-slate-800 rounded-xl p-4">
+                  <div className="text-[11px] text-slate-400">Pending Approvals</div>
+                  <div className="text-xl font-bold text-amber-400 mt-0.5">{overview.summary.pending_approvals}</div>
+                </div>
+                <div className="bg-slate-900/50 border border-slate-800 rounded-xl p-4">
+                  <div className="text-[11px] text-slate-400">Indexed Documents</div>
+                  <div className="text-xl font-bold text-sky-400 mt-0.5">{overview.summary.documents_indexed}</div>
+                </div>
+                <div className="bg-slate-900/50 border border-slate-800 rounded-xl p-4">
+                  <div className="text-[11px] text-slate-400">Eval Score</div>
+                  <div className="text-xl font-bold text-emerald-400 mt-0.5">{overview.summary.eval_avg_score_pct}%</div>
+                </div>
+              </div>
+            )}
+
+            <SystemStatusCard />
+
+            <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
+              <div className="bg-slate-900/40 border border-slate-800 p-4 rounded-xl space-y-2">
+                <div className="flex items-center space-x-2 text-teal-400 text-xs font-semibold">
+                  <Lock className="w-4 h-4" />
+                  <span>Zero-Trust RLS & RBAC</span>
+                </div>
+                <p className="text-xs text-slate-400">
+                  PostgreSQL Row-Level Security, 6-role RBAC, and tamper-evident audit hash chaining.
+                </p>
+              </div>
+              <div className="bg-slate-900/40 border border-slate-800 p-4 rounded-xl space-y-2">
+                <div className="flex items-center space-x-2 text-teal-400 text-xs font-semibold">
+                  <Cpu className="w-4 h-4" />
+                  <span>LangGraph Orchestrator</span>
+                </div>
+                <p className="text-xs text-slate-400">
+                  Multi-department state graphs with checkpointing, WebSockets, and LLM provider routing.
+                </p>
+              </div>
+              <div className="bg-slate-900/40 border border-slate-800 p-4 rounded-xl space-y-2">
+                <div className="flex items-center space-x-2 text-teal-400 text-xs font-semibold">
+                  <ShieldCheck className="w-4 h-4" />
+                  <span>Human-in-the-Loop</span>
+                </div>
+                <p className="text-xs text-slate-400">
+                  Tier 3 consequential actions halt with SHA-256 payload hashes until explicitly approved.
+                </p>
+              </div>
+              <div className="bg-slate-900/40 border border-slate-800 p-4 rounded-xl space-y-2">
+                <div className="flex items-center space-x-2 text-teal-400 text-xs font-semibold">
+                  <Layers className="w-4 h-4" />
+                  <span>Central Tool Gateway</span>
+                </div>
+                <p className="text-xs text-slate-400">
+                  Schema validation, prompt injection defense, idempotency keys, and encrypted adapters.
+                </p>
+              </div>
+            </div>
+
+            <DepartmentGrid />
+          </div>
+        );
+    }
+  };
 
   return (
     <div className="min-h-screen flex flex-col bg-slate-950 text-slate-100">
       <Navbar onOpenAuth={() => setAuthModalOpen(true)} />
 
       <div className="flex-1 flex overflow-hidden">
-        <Sidebar activeTab={activeTab} setActiveTab={setActiveTab} />
-
-        <main className="flex-1 overflow-y-auto p-8 space-y-8">
-          {/* Top Hero Banner */}
-          <div className="relative overflow-hidden rounded-2xl bg-gradient-to-r from-teal-950/60 via-slate-900 to-slate-900 border border-teal-500/20 p-6">
-            <div className="relative z-10 max-w-2xl space-y-3">
-              <div className="inline-flex items-center space-x-2 px-2.5 py-1 rounded-full bg-teal-500/10 border border-teal-500/20 text-teal-400 text-xs font-mono">
-                <Sparkles className="w-3.5 h-3.5" />
-                <span>Phase 1 Milestone Online: Foundation & Tenant Isolation</span>
-              </div>
-              <h2 className="text-2xl font-bold tracking-tight text-white">
-                {isAuthenticated && tenant
-                  ? `Active Organization: ${tenant.name}`
-                  : 'Universal Multi-Agent AI Business Operating System'}
-              </h2>
-              <p className="text-sm text-slate-300 leading-relaxed">
-                Centralized business execution platform orchestrating specialized department agents
-                under strict human governance, Row-Level Security, and central Tool Gateway execution.
-              </p>
-              {!isAuthenticated && (
-                <button
-                  onClick={() => setAuthModalOpen(true)}
-                  className="inline-flex items-center space-x-2 px-4 py-2 rounded-lg bg-teal-500 hover:bg-teal-400 text-slate-950 font-semibold text-xs transition"
-                >
-                  <span>Launch New Tenant</span>
-                  <ArrowRight className="w-3.5 h-3.5" />
-                </button>
-              )}
-            </div>
-
-            <div className="absolute -right-12 -bottom-12 w-64 h-64 rounded-full bg-teal-500/10 blur-3xl pointer-events-none" />
-          </div>
-
-          {/* Infrastructure Health Status */}
-          <SystemStatusCard />
-
-          {/* Core Feature Pillars */}
-          <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
-            <div className="bg-slate-900/40 border border-slate-800 p-4 rounded-xl space-y-2">
-              <div className="flex items-center space-x-2 text-teal-400 text-xs font-semibold">
-                <Lock className="w-4 h-4" />
-                <span>Zero-Trust RLS</span>
-              </div>
-              <p className="text-xs text-slate-400">
-                PostgreSQL Row-Level Security ensures mathematical tenant data isolation.
-              </p>
-            </div>
-
-            <div className="bg-slate-900/40 border border-slate-800 p-4 rounded-xl space-y-2">
-              <div className="flex items-center space-x-2 text-teal-400 text-xs font-semibold">
-                <Cpu className="w-4 h-4" />
-                <span>LangGraph Core</span>
-              </div>
-              <p className="text-xs text-slate-400">
-                Hierarchical multi-agent state machines with checkpointing and state resumption.
-              </p>
-            </div>
-
-            <div className="bg-slate-900/40 border border-slate-800 p-4 rounded-xl space-y-2">
-              <div className="flex items-center space-x-2 text-teal-400 text-xs font-semibold">
-                <ShieldCheck className="w-4 h-4" />
-                <span>Human-in-the-Loop</span>
-              </div>
-              <p className="text-xs text-slate-400">
-                Tier 3 consequential actions halt until explicit human authorization is granted.
-              </p>
-            </div>
-
-            <div className="bg-slate-900/40 border border-slate-800 p-4 rounded-xl space-y-2">
-              <div className="flex items-center space-x-2 text-teal-400 text-xs font-semibold">
-                <Layers className="w-4 h-4" />
-                <span>Central Tool Gateway</span>
-              </div>
-              <p className="text-xs text-slate-400">
-                Idempotency, parameter schema checks, and cryptographic audit trails for all tools.
-              </p>
-            </div>
-          </div>
-
-          {/* 9 Business Departments */}
-          <DepartmentGrid />
-        </main>
+        <Sidebar
+          activeTab={activeTab}
+          setActiveTab={setActiveTab}
+          pendingApprovals={overview?.summary.pending_approvals ?? 0}
+        />
+        <main className="flex-1 overflow-y-auto p-6 md:p-8">{renderContent()}</main>
       </div>
 
       <AuthModal isOpen={authModalOpen} onClose={() => setAuthModalOpen(false)} />

@@ -5,7 +5,9 @@ import {
   Bot,
   ListTodo,
   ShieldAlert,
+  Wrench,
   Database,
+  BarChart3,
   History,
   Settings,
 } from 'lucide-react';
@@ -13,24 +15,33 @@ import {
 interface SidebarProps {
   activeTab: string;
   setActiveTab: (tab: string) => void;
+  pendingApprovals?: number;
 }
 
-export const Sidebar: React.FC<SidebarProps> = ({ activeTab, setActiveTab }) => {
+export const Sidebar: React.FC<SidebarProps> = ({ activeTab, setActiveTab, pendingApprovals = 0 }) => {
   const navItems = [
     { id: 'dashboard', label: 'Executive Dashboard', icon: LayoutDashboard },
-    { id: 'departments', label: 'Departments (9)', icon: Building },
-    { id: 'workforce', label: 'Agent Workforce', icon: Bot, badge: 'Phase 2' },
-    { id: 'tasks', label: 'Task Execution', icon: ListTodo, badge: 'Phase 4' },
-    { id: 'approvals', label: 'Human Governance', icon: ShieldAlert, badge: 'Phase 3' },
-    { id: 'memory', label: 'Shared Memory & RAG', icon: Database, badge: 'Phase 5' },
+    { id: 'departments', label: 'Departments', icon: Building },
+    { id: 'workforce', label: 'Agent Workforce', icon: Bot },
+    { id: 'tasks', label: 'Task Orchestrator', icon: ListTodo },
+    {
+      id: 'approvals',
+      label: 'Human Governance',
+      icon: ShieldAlert,
+      badge: pendingApprovals > 0 ? `${pendingApprovals} pending` : undefined,
+      badgeAlert: pendingApprovals > 0,
+    },
+    { id: 'tools', label: 'Tool Gateway', icon: Wrench },
+    { id: 'memory', label: 'Shared Memory & RAG', icon: Database },
+    { id: 'analytics', label: 'Analytics & Evals', icon: BarChart3 },
     { id: 'audit', label: 'Audit Trail', icon: History },
     { id: 'settings', label: 'System Settings', icon: Settings },
   ];
 
   return (
-    <aside className="w-64 border-r border-slate-800 bg-slate-900/40 p-4 flex flex-col justify-between shrink-0">
-      <div className="space-y-6">
-        <div className="text-xs font-semibold tracking-wider uppercase text-slate-400 px-3">
+    <aside className="w-64 border-r border-slate-800 bg-slate-900/40 p-4 flex flex-col justify-between shrink-0 overflow-y-auto">
+      <div className="space-y-5">
+        <div className="text-[11px] font-semibold tracking-wider uppercase text-slate-400 px-3">
           Control Plane
         </div>
         <nav className="space-y-1">
@@ -41,18 +52,24 @@ export const Sidebar: React.FC<SidebarProps> = ({ activeTab, setActiveTab }) => 
               <button
                 key={item.id}
                 onClick={() => setActiveTab(item.id)}
-                className={`w-full flex items-center justify-between px-3 py-2.5 rounded-lg text-sm font-medium transition ${
+                className={`w-full flex items-center justify-between px-3 py-2 rounded-lg text-sm font-medium transition ${
                   isActive
                     ? 'bg-teal-500/15 text-teal-300 border border-teal-500/30'
-                    : 'text-slate-400 hover:text-slate-200 hover:bg-slate-800/50'
+                    : 'text-slate-400 hover:text-slate-200 hover:bg-slate-800/50 border border-transparent'
                 }`}
               >
-                <div className="flex items-center space-x-3">
-                  <Icon className={`w-4 h-4 ${isActive ? 'text-teal-400' : 'text-slate-400'}`} />
-                  <span>{item.label}</span>
+                <div className="flex items-center space-x-2.5 truncate">
+                  <Icon className={`w-4 h-4 shrink-0 ${isActive ? 'text-teal-400' : 'text-slate-400'}`} />
+                  <span className="truncate">{item.label}</span>
                 </div>
                 {item.badge && (
-                  <span className="text-[10px] font-mono px-1.5 py-0.5 rounded bg-slate-800 text-slate-400 border border-slate-700">
+                  <span
+                    className={`text-[10px] font-mono px-1.5 py-0.5 rounded border shrink-0 ${
+                      item.badgeAlert
+                        ? 'bg-amber-500/20 text-amber-300 border-amber-500/40'
+                        : 'bg-slate-800 text-slate-400 border-slate-700'
+                    }`}
+                  >
                     {item.badge}
                   </span>
                 )}
@@ -62,13 +79,13 @@ export const Sidebar: React.FC<SidebarProps> = ({ activeTab, setActiveTab }) => 
         </nav>
       </div>
 
-      <div className="p-3 bg-slate-950/60 rounded-xl border border-slate-800/80">
+      <div className="p-3 bg-slate-950/60 rounded-xl border border-slate-800/80 mt-6">
         <div className="flex items-center space-x-2 text-xs text-slate-400 mb-1">
-          <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
-          <span className="font-semibold text-slate-300">Phase 1 Milestone</span>
+          <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse" />
+          <span className="font-semibold text-slate-300">AIBOS v1.0 Platform</span>
         </div>
         <p className="text-[11px] text-slate-400">
-          Core multi-tenant auth, PostgreSQL RLS readiness, & health check engine operational.
+          All 6 phases active: LangGraph orchestration, Tool Gateway, HITL, RAG, Evals & RLS.
         </p>
       </div>
     </aside>

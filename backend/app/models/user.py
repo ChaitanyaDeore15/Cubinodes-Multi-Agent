@@ -1,5 +1,5 @@
 from enum import Enum
-from sqlalchemy import Column, String, Boolean, ForeignKey
+from sqlalchemy import Column, String, Boolean, ForeignKey, UniqueConstraint
 from sqlalchemy.orm import relationship
 from app.models.base import TenantScopedModel
 
@@ -15,6 +15,9 @@ class UserRole(str, Enum):
 
 class User(TenantScopedModel):
     __tablename__ = "users"
+    __table_args__ = (
+        UniqueConstraint("tenant_id", "email", name="uq_users_tenant_email"),
+    )
 
     tenant_id = Column(String(36), ForeignKey("tenants.id", ondelete="CASCADE"), nullable=False, index=True)
     email = Column(String(255), index=True, nullable=False)

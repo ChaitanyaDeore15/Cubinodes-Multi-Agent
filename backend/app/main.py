@@ -1,13 +1,16 @@
 from contextlib import asynccontextmanager
 import logging
-from fastapi import FastAPI, Request
+from fastapi import FastAPI, Query, Request, WebSocket, WebSocketDisconnect
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 
 from app.core.config import settings
 from app.core.database import engine, Base
 from app.core.exceptions import AIBOSException
+from app.core.security import decode_token
 from app.api.v1.router import api_v1_router
+from app.websockets.connection_manager import ws_manager
+import app.models  # noqa: F401 - ensure all ORM models register with Base.metadata
 
 logging.basicConfig(
     level=logging.INFO,
@@ -19,7 +22,6 @@ logger = logging.getLogger("aibos")
 @asynccontextmanager
 async def lifespan(app: FastAPI):
     logger.info("Initializing AIBOS Engine %s (%s)...", settings.VERSION, settings.ENVIRONMENT)
-    # Ensure database schema is created
     async with engine.begin() as conn:
         await conn.run_sync(Base.metadata.create_all)
     logger.info("Database schema initialized successfully.")
@@ -37,7 +39,6 @@ app = FastAPI(
     redoc_url="/redoc",
 )
 
-# CORS Middleware
 app.add_middleware(
     CORSMiddleware,
     allow_origins=settings.BACKEND_CORS_ORIGINS,
@@ -46,7 +47,7 @@ app.add_middleware(
     allow_headers=["*"],
 )
 
-# Custom Exception Handler
+
 @app.exception_handler(AIBOSException)
 async def aibos_exception_handler(request: Request, exc: AIBOSException):
     return JSONResponse(
@@ -54,8 +55,50 @@ async def aibos_exception_handler(request: Request, exc: AIBOSException):
         content={"success": False, "error": exc.detail},
     )
 
-# Include API v1 Router
+
 app.include_router(api_v1_router, prefix=settings.API_V1_PREFIX)
+
+
+@app.websocket("/ws/tasks/{task_id}")
+async def websocket_task_stream(websocket: WebSocket, task_id: str, token: str = Query(...)):
+    try:
+        payload = decode_token(token)
+        tenant_id = payload.get("tenant_id")
+        if not tenant_id:
+            await websocket.close(code=4401)
+            return
+    except Exception:
+        await websocket.close(code=4401)
+        return
+
+    room = f"task:{tenant_id}:{task_id}"
+    await ws_manager.connect(room, websocket)
+    try:
+        while True:
+            await websocket.receive_text()
+    except WebSocketDisconnect:
+        ws_manager.disconnect(room, websocket)
+
+
+@app.websocket("/ws/tenant")
+async def websocket_tenant_stream(websocket: WebSocket, token: str = Query(...)):
+    try:
+        payload = decode_token(token)
+        tenant_id = payload.get("tenant_id")
+        if not tenant_id:
+            await websocket.close(code=4401)
+            return
+    except Exception:
+        await websocket.close(code=4401)
+        return
+
+    room = f"tenant:{tenant_id}"
+    await ws_manager.connect(room, websocket)
+    try:
+        while True:
+            await websocket.receive_text()
+    except WebSocketDisconnect:
+        ws_manager.disconnect(room, websocket)
 
 
 @app.get("/", tags=["Root"])

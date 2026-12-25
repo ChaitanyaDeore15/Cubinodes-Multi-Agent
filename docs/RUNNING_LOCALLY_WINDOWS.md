@@ -1,91 +1,75 @@
 # Running AIBOS Locally on Windows
 
-This guide provides instructions for launching the AIBOS platform locally on a Windows development workstation.
+This guide provides instructions for running the full AIBOS platform (Phases 1–6) locally on Windows.
 
 ---
 
 ## Prerequisites
 
-1. **Python 3.11+** (Detected: Python 3.13)
-2. **Node.js 20+ & npm** (Detected: Node v22.13.0)
-3. *(Optional for Docker mode)* **Docker Desktop for Windows**
+1. **Python 3.11+** (Tested on Python 3.13)
+2. **Node.js 20+ & npm** (Tested on Node v22.13)
+3. *(Optional for containerized PostgreSQL/pgvector/Redis)* **Docker Desktop for Windows**
 
 ---
 
-## Option 1: Native Local Run (Fastest Development Mode)
+## Option 1: Native Local Run (SQLite Dev + Live Groq LLM)
 
-### Step 1: Backend Setup & Launch
+### Step 1: Configure `.env`
 
-1. Open PowerShell or Terminal in the project root:
-   ```powershell
-   cd "c:\Users\deore\Desktop\Cubinodes Multi Agent"
-   ```
+Copy `.env.example` to `.env` (never commit `.env`):
+```powershell
+Copy-Item .env.example .env
+```
 
-2. Activate the pre-configured Python virtual environment:
-   ```powershell
-   .\backend\.venv\Scripts\Activate.ps1
-   ```
-   *(If execution policy restricts scripts, run `Set-ExecutionPolicy -Scope Process -ExecutionPolicy Bypass`)*
+For fast local dev without Docker/PostgreSQL:
+```env
+DATABASE_URL=sqlite+aiosqlite:///./aibos_dev.db
+DEFAULT_LLM_PROVIDER=groq
+DEFAULT_LLM_MODEL=qwen/qwen3.8-27b
+GROQ_API_KEY=<your-groq-api-key>
+GROQ_BASE_URL=https://api.groq.com/openai/v1
+GROQ_DEFAULT_MODEL=qwen/qwen3.8-27b
+```
+*(You can also supply `OPENAI_API_KEY`, `ANTHROPIC_API_KEY`, or `OLLAMA_BASE_URL`. Without any LLM key, the orchestrator runs in honest `structural_no_llm_key` mode.)*
 
-3. Verify tests pass:
-   ```powershell
-   pytest backend\tests -v
-   ```
+### Step 2: Run Backend Tests & Start FastAPI
 
-4. Launch the FastAPI backend server:
-   ```powershell
-   uvicorn app.main:app --app-dir backend --reload --port 8000
-   ```
-   - API Server: `http://localhost:8000`
-   - Interactive Swagger API Documentation: `http://localhost:8000/docs`
-   - Healthcheck: `http://localhost:8000/api/v1/health/ready`
+```powershell
+# Run automated backend test suite (all phases)
+backend\.venv\Scripts\pytest backend\tests -v
 
----
+# Start FastAPI backend server
+backend\.venv\Scripts\uvicorn app.main:app --app-dir backend --reload --port 8000
+```
+- API Docs (Swagger UI): `http://localhost:8000/docs`
+- Deep Readiness Probe: `http://localhost:8000/api/v1/health/ready`
 
-### Step 2: Frontend Setup & Launch
+### Step 3: Start React Frontend Control Plane
 
-1. Open a second PowerShell window:
-   ```powershell
-   cd "c:\Users\deore\Desktop\Cubinodes Multi Agent\frontend"
-   ```
-
-2. Start the Vite React development server:
-   ```powershell
-   npm run dev
-   ```
-
-3. Open your browser and navigate to:
-   ```text
-   http://localhost:5173
-   ```
+In a second PowerShell terminal:
+```powershell
+cd frontend
+npm run dev
+```
+- Open `http://localhost:5173`
+- Register a new organization tenant to automatically seed the 9 Departments, Master Orchestrator, 9 Department Supervisors, 3 Specialist Agents, 14 Governed Tools, and 8 Integration Adapters.
 
 ---
 
-## Option 2: Docker Compose (Unified Containerized Stack)
+## Option 2: Docker Compose (PostgreSQL + pgvector + Redis)
 
 When Docker Desktop for Windows is installed and running:
+```powershell
+docker compose up --build
+```
+Services:
+- `aibos-postgres`: PostgreSQL 16 + `pgvector` on port `5432`
+- `aibos-redis`: Redis 7 on port `6379`
+- `aibos-backend`: FastAPI on port `8000`
+- `aibos-frontend`: React + Nginx SPA on port `3000`
 
-1. In the project root, start all services:
-   ```powershell
-   docker compose up --build
-   ```
-
-2. Containers deployed:
-   - `aibos-postgres`: PostgreSQL 16 with `pgvector` on port `5432`
-   - `aibos-redis`: Redis 7 on port `6379`
-   - `aibos-backend`: FastAPI on port `8000`
-   - `aibos-frontend`: React Nginx SPA on port `3000`
-
-3. Access:
-   - Web Application: `http://localhost:3000`
-   - Backend API: `http://localhost:8000/docs`
-
----
-
-## Verifying Phase 1 Completion Checklist
-
-1. **Frontend status:** Visit `http://localhost:5173` — the modern executive dashboard should load with navigation, 9 initial departments, and live connection status.
-2. **Backend status:** Visit `http://localhost:8000/docs` — Swagger UI shows `/auth`, `/tenants`, `/departments`, and `/health` endpoints.
-3. **Database & Redis status:** View `/api/v1/health/ready` — reports active pool connectivity and latency.
-4. **Tenant Isolation:** Run `backend\.venv\Scripts\pytest backend\tests -v` — all 5 isolation and authentication tests pass.
-5. **Alembic Migrations:** Run `backend\.venv\Scripts\alembic -c backend\alembic.ini upgrade head --sql` — generates valid PostgreSQL DDL.
+Run Alembic migrations inside the backend container:
+```powershell
+docker compose exec backend alembic upgrade head
+```
+This applies `001_initial` and `002_full_platform`, enabling PostgreSQL Row-Level Security policies across all 21 tenant-scoped tables.

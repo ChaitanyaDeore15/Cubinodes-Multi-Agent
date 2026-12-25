@@ -27,6 +27,9 @@ dist/
 .env
 .env.local
 
+# Local runtime object store
+data/
+
 # IDE & OS
 .vscode/
 .idea/

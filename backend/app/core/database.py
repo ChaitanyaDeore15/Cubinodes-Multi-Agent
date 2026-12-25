@@ -1,4 +1,5 @@
 import logging
+import time
 from typing import AsyncGenerator
 from sqlalchemy.ext.asyncio import (
     AsyncSession,
@@ -16,16 +17,15 @@ logger = logging.getLogger(__name__)
 
 Base = declarative_base()
 
-# Determine connection URL
 db_url = settings.get_database_url()
 
-# If in dev and postgresql isn't configured, provide graceful sqlite fallback
-engine: AsyncEngine = create_async_engine(
-    db_url,
-    echo=False,
-    future=True,
-    pool_pre_ping=True,
-)
+engine_kwargs = {"echo": False, "future": True}
+if db_url.startswith("sqlite"):
+    engine_kwargs["connect_args"] = {"check_same_thread": False}
+else:
+    engine_kwargs["pool_pre_ping"] = True
+
+engine: AsyncEngine = create_async_engine(db_url, **engine_kwargs)
 
 AsyncSessionLocal = async_sessionmaker(
     bind=engine,
@@ -36,19 +36,24 @@ AsyncSessionLocal = async_sessionmaker(
 )
 
 
+async def apply_rls_tenant_context(session: AsyncSession, tenant_id: str | None) -> None:
+    """Applies PostgreSQL session-local tenant variable for Row-Level Security."""
+    if tenant_id and "postgresql" in str(session.bind.url if session.bind else engine.url):
+        try:
+            await session.execute(
+                text("SELECT set_config('app.current_tenant_id', :tenant_id, true)"),
+                {"tenant_id": str(tenant_id)},
+            )
+        except Exception as e:
+            logger.warning("Failed to set RLS tenant session variable: %s", e)
+
+
 async def get_db() -> AsyncGenerator[AsyncSession, None]:
     """Dependency that yields an async database session with tenant context set."""
     async with AsyncSessionLocal() as session:
         tenant_id = get_current_tenant_id()
-        if tenant_id and "postgresql" in str(engine.url):
-            try:
-                # Set PostgreSQL session-local variable for Row-Level Security (RLS)
-                await session.execute(
-                    text("SET LOCAL app.current_tenant_id = :tenant_id"),
-                    {"tenant_id": str(tenant_id)},
-                )
-            except Exception as e:
-                logger.warning("Failed to set RLS tenant session variable: %s", e)
+        if tenant_id:
+            await apply_rls_tenant_context(session, str(tenant_id))
         try:
             yield session
         finally:
@@ -57,7 +62,6 @@ async def get_db() -> AsyncGenerator[AsyncSession, None]:
 
 async def check_db_connection() -> dict:
     """Verifies live database connectivity and returns latency."""
-    import time
     start = time.time()
     try:
         async with AsyncSessionLocal() as session:
